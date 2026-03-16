@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unicorn Colouring Game</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #fdf1ff, #eef8ff);
+      color: #6a3d7a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.12);
+      padding: 18px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 2rem;
+    }
+    .subtitle {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+    }
+    .topbar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .chip {
+      background: #fff7fd;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: bold;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+    }
+    .panel {
+      background: #fff7fd;
+      border-radius: 20px;
+      padding: 14px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .color-btn {
+      border: 3px solid transparent;
+      border-radius: 16px;
+      height: 54px;
+      cursor: pointer;
+    }
+    .color-btn.active {
+      border-color: #6a3d7a;
+      transform: scale(1.04);
+    }
+    .actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button.action {
+      border: none;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      background: #e9d2ff;
+      color: #5d2f70;
+    }
+    button.action.primary {
+      background: #ffd6ef;
+    }
+    button.action.success {
+      background: #d7f7e6;
+    }
+    button.action:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .tip {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .thumb {
+      background: #f8efff;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .thumb.active {
+      border-color: #6a3d7a;
+      background: #f2ddff;
+    }
+    .thumb.done {
+      background: #e6fff3;
+    }
+    .canvas-wrap {
+      background: linear-gradient(180deg, #fefaff, #f6fbff);
+      border-radius: 20px;
+      padding: 12px;
+      overflow: auto;
+    }
+    #artboard {
+      background: white;
+      border-radius: 18px;
+      padding: 8px;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .paintable {
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    .paintable:hover {
+      filter: brightness(1.04);
+    }
+    .message {
+      text-align: center;
+      margin-top: 12px;
+      font-weight: bold;
+      min-height: 24px;
+    }
+    @media (max-width: 760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .palette {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .thumbs {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🦄 Unicorn Colouring Game</h1>
+    <div class="subtitle">Colour 5 different unicorns, then save each one as a picture.</div>
+
+    <div class="topbar">
+      <div class="chip">Unicorn: <span id="currentUnicorn">1</span> / 5</div>
+      <div class="chip">Finished: <span id="finishedCount">0</span> / 5</div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <h2>Colours</h2>
+        <div class="palette" id="palette"></div>
+
+        <div class="actions">
+          <button class="action" id="resetBtn">Reset</button>
+          <button class="action" id="rainbowBtn">Rainbow Magic</button>
+          <button class="action success" id="saveBtn">Save as Image</button>
+          <button class="action primary" id="doneBtn">Done - Next Unicorn</button>
+        </div>
+
+        <div class="tip">
+          Tap different parts of the unicorn to colour it. When finished, press <b>Save as Image</b>, then go to the next unicorn.
+        </div>
+
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+
+      <div class="canvas-wrap">
+        <div id="artboard">
+          <svg id="unicornSvg" viewBox="0 0 800 560" aria-label="Colouring unicorn"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="message" id="message">Have fun colouring unicorn 1!</div>
+  </div>
+
+  <script>
+    const colors = [
+      '#ffb3c7', '#ffd966', '#fff7d6', '#b8f2e6',
+      '#9fd3ff', '#cdb4ff', '#ffcad4', '#f4a261'
+    ];
+
+    const unicornTemplates = [
+      { body: '#fff7d6', mane: '#ffd6f5', tail: '#ffd6f5', horn: '#ffe57a', cheeks: '#ffb6c9', stars: '#fff1a8', bg: '#eef8ff', headY: 0, hornX: 0, starSet: 1 },
+      { body: '#fff7d6', mane: '#cdb4ff', tail: '#cdb4ff', horn: '#ffd966', cheeks: '#ffcad4', stars: '#fff1a8', bg: '#f7f1ff', headY: -10, hornX: -10, starSet: 2 },
+      { body: '#fff7d6', mane: '#b8f2e6', tail: '#b8f2e6', horn: '#ffe57a', cheeks: '#ffb6c9', stars: '#ffe9a8', bg: '#eefcf9', headY: 8, hornX: 10, starSet: 3 },
+      { body: '#fff7d6', mane: '#ffcad4', tail: '#ffcad4', horn: '#f4a261', cheeks: '#ffb6c9', stars: '#fff1a8', bg: '#fff6fb', headY: -6, hornX: 6, starSet: 4 },
+      { body: '#fff7d6', mane: '#9fd3ff', tail: '#9fd3ff', horn: '#ffd966', cheeks: '#ffcad4', stars: '#fff1a8', bg: '#eef6ff', headY: 6, hornX: -4, starSet: 5 }
+    ];
+
+    let currentColor = colors[0];
+    let currentIndex = 0;
+    const states = unicornTemplates.map(template => ({
+      colors: { ...template },
+      saved: false,
+      done: false
+    }));
+
+    const palette = document.getElementById('palette');
+    const message = document.getElementById('message');
+    const svg = document.getElementById('unicornSvg');
+    const thumbs = document.getElementById('thumbs');
+    const currentUnicornEl = document.getElementById('currentUnicorn');
+    const finishedCountEl = document.getElementById('finishedCount');
+
+    function renderPalette() {
+      palette.innerHTML = '';
+      colors.forEach((color, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'color-btn' + (index === 0 ? ' active' : '');
+        btn.style.background = color;
+        btn.addEventListener('click', () => {
+          currentColor = color;
+          document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          message.textContent = 'Nice! Now tap the unicorn.';
+        });
+        palette.appendChild(btn);
+      });
+    }
+
+    function starMarkup(set) {
+      if (set === 2) {
+        return `
+          <g class="paintable" data-part="stars"><path d="M90 120 l12 24 26 4 -19 18 5 26 -24 -13 -24 13 5 -26 -19 -18 26 -4z"></path><path d="M680 170 l9 18 20 3 -14 14 4 20 -19 -10 -19 10 4 -20 -14 -14 20 -3z"></path><path d="M720 80 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z"></path></g>`;
+      }
+      if (set === 3) {
+        return `
+          <g class="paintable" data-part="stars"><path d="M110 95 l12 24 26 4 -19 18 5 26 -24 -13 -24 13 5 -26 -19 -18 26 -4z"></path><path d="M690 210 l9 18 20 3 -14 14 4 20 -19 -10 -19 10 4 -20 -14 -14 20 -3z"></path><path d="M650 90 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z"></path></g>`;
+      }
+      if (set === 4) {
+        return `
+          <g class="paintable" data-part="stars"><path d="M130 130 l12 24 26 4 -19 18 5 26 -24 -13 -24 13 5 -26 -19 -18 26 -4z"></path><path d="M680 130 l9 18 20 3 -14 14 4 20 -19 -10 -19 10 4 -20 -14 -14 20 -3z"></path><path d="M710 230 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z"></path></g>`;
+      }
+      if (set === 5) {
+        return `
+          <g class="paintable" data-part="stars"><path d="M100 85 l12 24 26 4 -19 18 5 26 -24 -13 -24 13 5 -26 -19 -18 26 -4z"></path><path d="M700 185 l9 18 20 3 -14 14 4 20 -19 -10 -19 10 4 -20 -14 -14 20 -3z"></path><path d="M720 100 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z"></path></g>`;
+      }
+      return `
+        <g class="paintable" data-part="stars"><path d="M92 110 l12 24 26 4 -19 18 5 26 -24 -13 -24 13 5 -26 -19 -18 26 -4z"></path><path d="M695 205 l9 18 20 3 -14 14 4 20 -19 -10 -19 10 4 -20 -14 -14 20 -3z"></path><path d="M705 82 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z"></path></g>`;
+    }
+
+    function renderUnicorn(index) {
+      const state = states[index].colors;
+      currentUnicornEl.textContent = index + 1;
+      svg.innerHTML = `
+        <rect width="800" height="560" fill="${state.bg}" />
+        <circle class="paintable" data-part="body" cx="620" cy="${110 + state.headY}" r="42" fill="${state.body}" stroke="#6a3d7a" stroke-width="4" />
+        <g class="paintable" data-part="body" fill="${state.body}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M210 360 Q140 320 165 250 Q190 190 285 192 L445 190 Q560 188 593 275 Q612 324 565 360 Q530 385 470 390 L295 392 Q245 392 210 360Z"></path>
+        </g>
+        <g class="paintable" data-part="body" fill="${state.body}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M435 ${165 + state.headY} Q470 ${105 + state.headY} 540 ${102 + state.headY} Q615 ${99 + state.headY} 648 ${156 + state.headY} Q664 ${184 + state.headY} 660 ${220 + state.headY} Q656 ${258 + state.headY} 623 ${279 + state.headY} Q595 ${296 + state.headY} 555 ${297 + state.headY} L487 ${297 + state.headY} Q448 ${296 + state.headY} 424 ${275 + state.headY} Q396 ${250 + state.headY} 398 ${215 + state.headY} Q399 ${188 + state.headY} 435 ${165 + state.headY}Z"></path>
+        </g>
+        <g class="paintable" data-part="body" fill="${state.body}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M252 384 L230 492 Q226 520 246 525 Q268 529 278 502 L308 394"></path>
+          <path d="M365 390 L350 510 Q348 529 368 533 Q390 537 396 512 L417 392"></path>
+          <path d="M470 390 L490 512 Q496 537 518 533 Q538 529 536 509 L520 390"></path>
+          <path d="M555 381 L592 497 Q601 525 623 520 Q643 515 635 488 L584 376"></path>
+        </g>
+        <g class="paintable" data-part="mane" fill="${state.mane}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M${478 + state.hornX} ${115 + state.headY} Q${430 + state.hornX} ${72 + state.headY} ${390 + state.hornX} ${92 + state.headY} Q${360 + state.hornX} ${108 + state.headY} ${375 + state.hornX} ${145 + state.headY} Q${387 + state.hornX} ${175 + state.headY} ${425 + state.hornX} ${187 + state.headY} Q${450 + state.hornX} ${194 + state.headY} ${466 + state.hornX} ${183 + state.headY} Q${485 + state.hornX} ${170 + state.headY} ${490 + state.hornX} ${150 + state.headY} Q${495 + state.hornX} ${132 + state.headY} ${478 + state.hornX} ${115 + state.headY}Z"></path>
+          <path d="M414 ${189 + state.headY} Q350 ${180 + state.headY} 322 ${215 + state.headY} Q297 ${246 + state.headY} 322 ${270 + state.headY} Q350 ${297 + state.headY} 404 ${279 + state.headY} Q450 ${264 + state.headY} 459 ${232 + state.headY} Q466 ${208 + state.headY} 414 ${189 + state.headY}Z"></path>
+        </g>
+        <g class="paintable" data-part="tail" fill="${state.tail}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M183 265 Q115 275 105 324 Q95 372 150 392 Q192 406 227 377 Q255 354 246 321 Q236 282 183 265Z"></path>
+          <path d="M145 364 Q89 390 93 438 Q98 494 160 492 Q210 491 225 449 Q240 408 210 383 Q184 362 145 364Z"></path>
+        </g>
+        <g class="paintable" data-part="horn" fill="${state.horn}" stroke="#6a3d7a" stroke-width="4">
+          <path d="M${500 + state.hornX} ${86 + state.headY} L${522 + state.hornX} ${24 + state.headY} L${543 + state.hornX} ${88 + state.headY} Z"></path>
+        </g>
+        <g class="paintable" data-part="cheeks" fill="${state.cheeks}" stroke="#6a3d7a" stroke-width="4">
+          <ellipse cx="545" cy="${218 + state.headY}" rx="16" ry="10"></ellipse>
+          <ellipse cx="615" cy="${218 + state.headY}" rx="16" ry="10"></ellipse>
+        </g>
+        <g fill="#2f2140">
+          <circle cx="556" cy="${190 + state.headY}" r="7"></circle>
+          <circle cx="606" cy="${190 + state.headY}" r="7"></circle>
+        </g>
+        <path d="M572 ${212 + state.headY} Q582 ${220 + state.headY} 592 ${212 + state.headY}" fill="none" stroke="#2f2140" stroke-width="4" stroke-linecap="round"></path>
+        ${starMarkup(state.starSet).replace('<g class="paintable" data-part="stars">', `<g class="paintable" data-part="stars" fill="${state.stars}" stroke="#6a3d7a" stroke-width="3">`)}
+        <ellipse cx="300" cy="470" rx="250" ry="35" fill="#dcecff" opacity="0.65"></ellipse>
+      `;
+
+      attachPaintEvents();
+      renderThumbs();
+      updateFinishedCount();
+    }
+
+    function attachPaintEvents() {
+      document.querySelectorAll('.paintable').forEach(part => {
+        part.addEventListener('click', () => {
+          const name = part.getAttribute('data-part');
+          states[currentIndex].colors[name] = currentColor;
+          renderUnicorn(currentIndex);
+          message.textContent = 'So pretty! Keep colouring!';
+        });
+      });
+    }
+
+    function renderThumbs() {
+      thumbs.innerHTML = '';
+      states.forEach((state, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'thumb' + (index === currentIndex ? ' active' : '') + (state.done ? ' done' : '');
+        btn.textContent = `🦄 ${index + 1}`;
+        btn.addEventListener('click', () => {
+          currentIndex = index;
+          renderUnicorn(currentIndex);
+          message.textContent = `Now colouring unicorn ${currentIndex + 1}!`;
+        });
+        thumbs.appendChild(btn);
+      });
+    }
+
+    function updateFinishedCount() {
+      finishedCountEl.textContent = states.filter(s => s.done).length;
+      document.getElementById('doneBtn').disabled = currentIndex === 4 && states[currentIndex].done;
+    }
+
+    function resetCurrent() {
+      states[currentIndex].colors = { ...unicornTemplates[currentIndex] };
+      states[currentIndex].saved = false;
+      states[currentIndex].done = false;
+      renderUnicorn(currentIndex);
+      message.textContent = 'All clean! Colour again!';
+    }
+
+    function rainbowCurrent() {
+      const parts = ['body', 'mane', 'tail', 'horn', 'cheeks', 'stars'];
+      parts.forEach((part, i) => {
+        states[currentIndex].colors[part] = colors[i % colors.length];
+      });
+      renderUnicorn(currentIndex);
+      message.textContent = 'Rainbow magic! 🌈';
+    }
+
+    function saveCurrentAsImage() {
+      const serializer = new XMLSerializer();
+      const svgData = serializer.serializeToString(svg);
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 560;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const link = document.createElement('a');
+        link.download = `unicorn-${currentIndex + 1}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        states[currentIndex].saved = true;
+        message.textContent = `Unicorn ${currentIndex + 1} saved!`;
+      };
+      img.src = url;
+    }
+
+    function doneNext() {
+      states[currentIndex].done = true;
+      renderThumbs();
+      updateFinishedCount();
+
+      const nextIndex = states.findIndex((s, i) => i > currentIndex && !s.done);
+      if (nextIndex !== -1) {
+        currentIndex = nextIndex;
+        renderUnicorn(currentIndex);
+        message.textContent = `Great! Now colour unicorn ${currentIndex + 1}.`;
+        return;
+      }
+
+      const anyRemaining = states.findIndex(s => !s.done);
+      if (anyRemaining !== -1) {
+        currentIndex = anyRemaining;
+        renderUnicorn(currentIndex);
+        message.textContent = `Great! Now colour unicorn ${currentIndex + 1}.`;
+      } else {
+        message.textContent = 'Amazing! You coloured all 5 unicorns! You can still tap any unicorn to colour and save again.';
+      }
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', resetCurrent);
+    document.getElementById('rainbowBtn').addEventListener('click', rainbowCurrent);
+    document.getElementById('saveBtn').addEventListener('click', saveCurrentAsImage);
+    document.getElementById('doneBtn').addEventListener('click', doneNext);
+
+    renderPalette();
+    renderUnicorn(currentIndex);
+  </script>
+</body>
+</html>
